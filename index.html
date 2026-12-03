@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Помощник">
+<title>Твой помощник</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#1a1d24; --card2:#222732; --text:#e8eaed;
+    --muted:#8b93a1; --accent:#7c9cff; --accent2:#5eead4;
+    --good:#4ade80; --warn:#fbbf24; --bad:#f87171;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:var(--bg);color:var(--text);padding-bottom:96px;font-size:15px;line-height:1.4}
+  header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#0f1115 75%,transparent);
+         padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center}
+  header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.3px}
+  .weather{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+  .weather b{color:var(--text);font-size:16px}
+  .cycle-badge{background:#3b1e3f;color:#f0a6f0;font-size:11px;padding:3px 8px;border-radius:20px;margin-left:6px;white-space:nowrap}
+  main{padding:0 16px}
+  .intro{background:var(--card2);border-radius:var(--radius);padding:12px 14px;font-size:13px;color:#c7ccd6;
+         line-height:1.5;margin-bottom:14px;border-left:3px solid var(--accent)}
+  .bot{background:linear-gradient(135deg,#1f2a44,#2a2140);border-radius:var(--radius);padding:12px 14px;
+       font-size:13.5px;line-height:1.5;margin-bottom:14px;border:1px solid #34406b;display:none}
+  .bot.show{display:block}
+  .bot .who{font-size:11px;color:var(--accent2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;font-weight:700}
+  .card{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+  .card h3{margin:0 0 10px;font-size:15px;font-weight:600}
+  .card h3 .sub{font-weight:400;color:var(--muted);font-size:12px;display:block;margin-top:2px}
+  .btn{background:var(--accent);color:#0b1020;border:none;padding:10px 14px;border-radius:12px;
+       font-weight:700;font-size:14px;cursor:pointer;transition:.15s}
+  .btn.ghost{background:var(--card2);color:var(--text);border:1px solid #333a48}
+  .btn.small{padding:7px 11px;font-size:12px;border-radius:10px}
+  .btn:active{transform:scale(.97)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input,select,textarea{background:var(--card2);border:1px solid #333a48;color:var(--text);
+       border-radius:10px;padding:9px 11px;font-size:14px;width:100%;font-family:inherit;transition:.15s}
+  input:focus,select:focus,textarea:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+  label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:var(--card2);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:20px;color:var(--accent2)}
+  .stat span{font-size:11px;color:var(--muted)}
+  .chip{display:inline-block;background:var(--card2);border-radius:20px;padding:7px 12px;font-size:12px;
+        margin:3px 4px 3px 0;cursor:pointer;border:1px solid #333a48;transition:.15s;user-select:none}
+  .chip.on{background:var(--accent);color:#0b1020;border-color:var(--accent);font-weight:700}
+  .chip.em{font-size:20px;padding:6px 11px;border-radius:12px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+  .cal .day{background:var(--card2);border-radius:10px;padding:7px 3px;text-align:center;font-size:11px;
+            position:relative;min-height:72px;cursor:pointer;transition:.15s;border:1px solid transparent}
+  .cal .day:active{transform:scale(.96)}
+  .cal .day.today{border-color:var(--accent)}
+  .cal .day.sel{border-color:var(--accent2);background:#1f2a32}
+  .cal .day .dnum{font-weight:700;font-size:13px}
+  .cal .day .dow{font-size:9px;color:var(--muted);text-transform:uppercase}
+  .cal .day .ev{font-size:9px;background:var(--accent);color:#0b1020;border-radius:6px;
+                padding:1px 3px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .cal .day .ph{position:absolute;top:3px;right:4px;font-size:10px;color:#f0a6f0}
+  .cal .day .tr{position:absolute;bottom:3px;left:4px;font-size:9px}
+  .hours{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+  .hour{background:var(--card2);border-radius:10px;padding:8px 6px;font-size:11px;min-height:56px;cursor:pointer;
+        border:1px solid transparent;transition:.15s;overflow:hidden}
+  .hour:active{transform:scale(.95)}
+  .hour .h{color:var(--muted);font-size:10px;font-weight:600}
+  .hour .t{font-size:10.5px;margin-top:3px;line-height:1.25;word-break:break-word}
+  .hour.has{border-color:var(--accent2);background:#1a2530}
+  .list-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;
+             border-bottom:1px solid #262b36;font-size:13.5px}
+  .list-item:last-child{border:none}
+  .list-item .meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .list-item .actions{display:flex;gap:5px;flex-shrink:0}
+  .done{text-decoration:line-through;color:var(--muted);opacity:.7}
+  .del{background:none;border:none;color:var(--bad);font-size:16px;cursor:pointer;padding:4px}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#12151b;border-top:1px solid #242a36;
+      display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:20;
+      overflow-x:auto}
+  nav button{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;
+             align-items:center;gap:2px;font-size:9px;padding:4px 4px;cursor:pointer;flex:1;min-width:46px;transition:.15s}
+  nav button .ic{font-size:18px;transition:.15s}
+  nav button.active{color:var(--accent)}
+  nav button.active .ic{transform:scale(1.15)}
+  .section{display:none}
+  .section.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .mini-widget{background:linear-gradient(135deg,#1a2440,#241a3a);border-radius:var(--radius);
+       padding:12px;margin-bottom:12px;border:1px solid #34406b;display:flex;gap:10px;align-items:center}
+  .mini-widget .wcal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;flex:1;font-size:9px;text-align:center}
+  .mini-widget .wcal .wd{color:var(--muted);font-weight:600}
+  .mini-widget .wcal .wn{font-weight:700;color:var(--text);padding:1px 0}
+  .mini-widget .wcal .wt{border-radius:6px;padding:1px 0;transition:.15s}
+  .mini-widget .wcal .wt.today{background:var(--accent);color:#0b1020;font-weight:700}
+  .mini-widget .wth{text-align:center;font-size:11px;color:var(--muted);min-width:60px}
+  .mini-widget .wth b{display:block;font-size:22px;color:var(--text);line-height:1.1}
+  .advice{font-size:12.5px;color:#c7ccd6;line-height:1.55}
+  .advice b{color:var(--accent2)}
+  .toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#2a3040;color:#fff;
+         padding:11px 18px;border-radius:12px;font-size:13px;z-index:99;opacity:0;transition:.3s;
+         border:1px solid #3a4255;max-width:90%;text-align:center;pointer-events:none}
+  .toast.show{opacity:1}
+  .energy{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .energy .bar{flex:1;height:10px;background:var(--card2);border-radius:10px;overflow:hidden}
+  .energy .bar > div{height:100%;background:linear-gradient(90deg,var(--bad),var(--warn),var(--good));transition:.5s}
+  .energy .pct{font-weight:700;color:var(--accent2);font-size:14px;min-width:42px;text-align:right}
+  .img-ex{width:100%;height:100px;object-fit:cover;border-radius:10px;margin-top:6px;background:#222}
+  .ex-tip{font-size:11px;color:var(--muted);margin-top:4px}
+  .empty{font-size:12.5px;color:var(--muted);text-align:center;padding:14px 0}
+  .partner-msg{background:var(--card2);border-radius:12px;padding:10px;font-size:13px;margin-top:8px;
+               border-left:3px solid var(--accent2)}
+  .partner-msg .from{font-size:10px;color:var(--accent2);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Твой помощник</h1>
+  <div class="weather">
+    <span id="wIcon">⛅</span><b id="wTemp">—°</b>
+    <span class="cycle-badge" id="cycleTop" style="display:none">🌸 —</span>
+  </div>
+</header>
+
+<main>
+
+<!-- НАСТРОЙКИ -->
+<section id="sec-settings" class="section active">
+  <div class="intro">Настрой профиль и бота — приложение подстроится под тебя. Данные хранятся локально на устройстве.</div>
+  <div class="energy">
+    <span style="font-size:18px">⚡</span>
+    <div class="bar"><div id="energyBar" style="width:0%"></div></div>
+    <span class="pct" id="energyPct">0%</span>
+  </div>
+  <div class="card">
+    <h3>👤 Профиль</h3>
+    <label>Имя</label><input id="sName" placeholder="Как тебя зовут?">
+    <label>Пол</label>
+    <select id="sGender" onchange="toggleCycle()"><option value="m">Мужской</option><option value="f">Женский</option></select>
+    <label>Город (для погоды)</label>
+    <div class="row"><input id="sCity" placeholder="Москва" style="flex:1"><button class="btn small" onclick="setCity()">Найти</button></div>
+    <div id="cityStatus" style="font-size:11px;color:var(--muted);margin-top:6px"></div>
+    <div id="cycleBox" style="display:none;margin-top:8px">
+      <label>Первый день последнего цикла</label><input type="date" id="sCycleStart">
+      <label>Длина цикла (дней)</label><input type="number" id="sCycleLen" value="28" min="20" max="40">
+    </div>
+  </div>
+  <div class="card">
+    <h3>👥 Партнёр / друг <span class="sub">Только один. Подключение по ссылке.</span></h3>
+    <div class="row"><input id="partnerLink" placeholder="Вставь ссылку-приглашение"><button class="btn small" onclick="linkPartner()">Связать</button></div>
+    <div id="partnerStatus" style="font-size:12px;color:var(--muted);margin-top:8px">Партнёр не подключён</div>
+    <label style="margin-top:10px;display:flex;align-items:center;gap:8px">
+      <input type="checkbox" id="sNoShare" style="width:auto"> Не передавать мои данные партнёру (только принимать сообщения)
+    </label>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost small" onclick="copyInvite()">🔗 Скопировать мою ссылку</button>
+      <button class="btn ghost small" onclick="unlinkPartner()">Отвязать</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>🤖 Настройки бота</h3>
+    <label>Как к тебе обращаться?</label>
+    <div class="row">
+      <span class="chip" data-tone="soft" onclick="pickTone(this)">Нежно 🌸</span>
+      <span class="chip on" data-tone="mid" onclick="pickTone(this)">Средне ⚖️</span>
+      <span class="chip" data-tone="hard" onclick="pickTone(this)">Настойчиво 🔥</span>
+    </div>
+    <label>Часто ли ты прокрастинируешь?</label>
+    <select id="sProc">
+      <option value="often">Часто — прошу мягко</option>
+      <option value="sometimes" selected>Иногда</option>
+      <option value="rarely">Редко — можно требовательнее</option>
+    </select>
+    <label>Проблемы со здоровьем (бот учтёт)</label>
+    <textarea id="sHealth" rows="2" placeholder="Например: анемия, сколиоз, часто нет сил"></textarea>
+    <button class="btn" style="margin-top:12px;width:100%" onclick="saveSettings()">💾 Сохранить профиль</button>
+  </div>
+  <div class="card">
+    <h3>💾 Данные и уведомления</h3>
+    <div class="row">
+      <button class="btn ghost small" onclick="exportData()">Экспорт JSON</button>
+      <button class="btn ghost small" onclick="requestNotif()">🔔 Уведомления</button>
+      <button class="btn ghost small" onclick="checkBotNow()">🤖 Проверить бота</button>
+    </div>
+  </div>
+</section>
+
+<!-- СОН -->
+<section id="sec-sleep" class="section">
+  <div class="intro">Сон — фундамент энергии. Недосып усиливает тревогу и тягу к сладкому. Отмечай сон, приложение покажет средние часы и сравнит с целью.</div>
+  <div class="bot" id="botSleep"><div class="who">🤖 Бот</div><div id="botSleepText"></div></div>
+  <div class="card">
+    <h3>😴 Прошлая ночь</h3>
+    <div class="grid2">
+      <div><label>Лёг спать</label><input type="time" id="sleepIn" value="23:00"></div>
+      <div><label>Встал</label><input type="time" id="sleepOut" value="07:00"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" onclick="saveSleep()">Отметить сон</button>
+      <span id="sleepResult" style="font-size:13px;color:var(--accent2)"></span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>🎯 Целевой график</h3>
+    <div class="grid2">
+      <div><label>Хочу ложиться</label><input type="time" id="targetIn" value="23:00"></div>
+      <div><label>Хочу вставать</label><input type="time" id="targetOut" value="07:00"></div>
+    </div>
+    <button class="btn ghost small" style="margin-top:8px" onclick="saveTarget()">Сохранить цель</button>
+    <div id="targetHint" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h3>📊 Статистика</h3>
+    <div class="grid2">
+      <div class="stat"><b id="stAvg">—</b><span>средний сон, ч</span></div>
+      <div class="stat"><b id="stLast">—</b><span>прошлая ночь, ч</span></div>
+    </div>
+    <div id="sleepList" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<!-- ПИТАНИЕ -->
+<section id="sec-food" class="section">
+  <div class="intro">Дефициты влияют на энергию и тягу к сладкому. Отмечай таблетки и продукты — бот напомнит в нужный день.</div>
+  <div class="bot" id="botFood"><div class="who">🤖 Бот</div><div id="botFoodText"></div></div>
+  <div class="card">
+    <h3>➕ Добавить дефицит</h3>
+    <label>Дефицит</label><input id="defName" placeholder="Витамин D">
+    <label>Продукты</label><input id="defFood" placeholder="рыба, яйца, солнце">
+    <label>Таблетки</label><input id="defPill" placeholder="витамин D 2000 МЕ">
+    <label>Дни приёма</label>
+    <div id="defDays"></div>
+    <button class="btn" style="margin-top:10px" onclick="addDeficit()">Добавить</button>
+  </div>
+  <div class="card">
+    <h3>📋 Мои дефициты</h3>
+    <div id="defList"></div>
+  </div>
+</section>
+
+<!-- ОТДЫХ -->
+<section id="sec-rest" class="section">
+  <div class="intro">Эмоции — сигналы, а не враги. Называй их — тревога слабеет. За 2 часа до сна приложение напомнит провести время спокойно.</div>
+  <div class="bot" id="botRest"><div class="who">🤖 Бот</div><div id="botRestText"></div></div>
+  <div class="card">
+    <h3>💬 Как ты себя чувствуешь?</h3>
+    <div id="emoRow"></div>
+    <label>Заметка (необязательно)</label>
+    <input id="emoNote" placeholder="Что случилось?">
+    <button class="btn" style="margin-top:10px" onclick="addEmotion()">Отметить</button>
+  </div>
+  <div class="card">
+    <h3>📊 Статистика эмоций</h3>
+    <div id="emoStats" class="advice">Пока нет данных.</div>
+  </div>
+  <div class="card">
+    <h3>🧘 Советы</h3>
+    <div class="advice">
+      <b>При сильных эмоциях:</b> назови эмоцию вслух, подыши 4-7-8 (вдох 4, задержка 7, выдох 8) — 3 цикла.<br><br>
+      <b>При негативных:</b> выпиши мысль и спроси «это факт или интерпретация?». 10 минут без телефона.<br><br>
+      <b>Шум в голове перед сном:</b> «выгрузи» мысли в заметку, приглуши свет, 10 минут тишины. Не решай важное после 22:00.
+    </div>
+  </div>
+</section>
+
+<!-- КАЛЕНДАРЬ -->
+<section id="sec-cal" class="section">
+  <div class="intro">Обзор недели: погода, фазы цикла, события и заметки. Клик по дню — планер по часам.</div>
+  <div class="mini-widget">
+    <div class="wcal" id="widgetCal"></div>
+    <div class="wth">
+      <span id="wIconBig">⛅</span>
+      <b id="wTempBig">—°</b>
+      <span id="wCityBig">—</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>🌦 Погода <span class="sub" id="weatherDays"></span></h3>
+    <div id="weatherBox" class="advice">Загрузка…</div>
+  </div>
+  <div class="card">
+    <h3>📅 Неделя <span class="sub" id="calWeekLabel"></span></h3>
+    <div class="cal" id="calGrid"></div>
+  </div>
+  <div class="card">
+    <h3>🕐 Планер на день <span class="sub" id="plannerDayLabel"></span></h3>
+    <div class="hours" id="hourGrid"></div>
+    <div class="row" style="margin-top:10px">
+      <input id="eventTitle" placeholder="Событие / задача" style="flex:1">
+      <input type="time" id="eventTime" style="width:110px">
+      <button class="btn small" onclick="addEvent()">+</button>
+    </div>
+    <div id="dayEvents" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h3>💌 Сообщение партнёру</h3>
+    <textarea id="msgToPartner" rows="2" placeholder="Напиши сообщение..."></textarea>
+    <button class="btn small" style="margin-top:8px" onclick="sendPartner()">Отправить</button>
+    <div id="partnerMsg"></div>
+  </div>
+</section>
+
+<!-- ЦЕЛИ -->
+<section id="sec-goals" class="section">
+  <div class="intro">Цели без дат — мечты. Задай диапазон, и приложение напомнит о задаче и событии в календаре.</div>
+  <div class="bot" id="botGoals"><div class="who">🤖 Бот</div><div id="botGoalsText"></div></div>
+  <div class="card">
+    <h3>➕ Новая задача</h3>
+    <label>Название</label><input id="goalName" placeholder="Сдать анализы">
+    <div class="grid2">
+      <div><label>С</label><input type="date" id="goalFrom"></div>
+      <div><label>По</label><input type="date" id="goalTo"></div>
+    </div>
+    <button class="btn" style="margin-top:10px" onclick="addGoal()">Добавить</button>
+  </div>
+  <div class="card">
+    <h3>🎯 Мои задачи</h3>
+    <div id="goalList"></div>
+  </div>
+</section>
+
+<!-- ТРЕНИРОВКИ -->
+<section id="sec-train" class="section">
+  <div class="intro">ЛФК и тренировки обязательны, если назначены. Задай время — получишь напоминания за 1 ч, 30 и 10 мин.</div>
+  <div class="card">
+    <h3>➕ Новая тренировка</h3>
+    <label>Название</label><input id="trName" placeholder="ЛФК при сколиозе">
+    <label>Время (если есть)</label><input type="time" id="trTime">
+    <label>Упражнения (через запятую)</label>
+    <textarea id="trEx" rows="2" placeholder="румынская тяга, планка, кошка"></textarea>
+    <button class="btn" style="margin-top:10px" onclick="addTrain()">Закрепить</button>
+  </div>
+  <div class="card">
+    <h3>💪 Мои тренировки</h3>
+    <div id="trList"></div>
+    <div id="trPreview"></div>
+  </div>
+</section>
+
+</main>
+
+<nav id="nav">
+  <button data-s="settings" class="active"><span class="ic">⚙️</span>Настройки</button>
+  <button data-s="sleep"><span class="ic">😴</span>Сон</button>
+  <button data-s="food"><span class="ic">🥗</span>Питание</button>
+  <button data-s="rest"><span class="ic">🧘</span>Отдых</button>
+  <button data-s="cal"><span class="ic">📅</span>Календарь</button>
+  <button data-s="goals"><span class="ic">🎯</span>Цели</button>
+  <button data-s="train"><span class="ic">💪</span>Тренировки</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ ХРАНИЛИЩЕ ============ */
+const DB = {
+  get(k,d){ try{ return JSON.parse(localStorage.getItem('tp_'+k)) ?? d }catch(e){ return d } },
+  set(k,v){ localStorage.setItem('tp_'+k, JSON.stringify(v)) }
+};
+const state = {
+  settings: DB.get('settings', {name:'', gender:'m', city:'Москва', lat:55.75, lon:37.62,
+             tone:'mid', proc:'sometimes', health:'', noShare:false, partner:null,
+             cycleStart:'', cycleLen:28}),
+  sleep: DB.get('sleep', []),
+  targets: DB.get('targets', {in:'23:00', out:'07:00'}),
+  deficits: DB.get('deficits', []),
+  emotions: DB.get('emotions', []),
+  events: DB.get('events', {}),
+  goals: DB.get('goals', []),
+  trainings: DB.get('trainings', []),
+  partnerMsgs: DB.get('partnerMsgs', []),
+  weather: null,
+  selectedDate: todayStr()
+};
+function saveAll(){ for(const k of ['settings','sleep','targets','deficits','emotions','events','goals','trainings','partnerMsgs'])
+  DB.set(k, state[k]); }
+function todayStr(d=new Date()){ return d.toISOString().slice(0,10); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2400); }
+
+/* ============ НАВИГАЦИЯ + ОБРАБОТКА ЯРЛЫКОВ ============ */
+function switchSection(name){
+  const btn=document.querySelector(`#nav button[data-s="${name}"]`);
+  if(!btn) return;
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  const sec=document.getElementById('sec-'+name); if(sec) sec.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(name==='cal') renderCalendar();
+  if(name==='train') renderTrainings();
+  if(name==='sleep') renderSleep();
+  if(name==='food') renderDeficits();
+  if(name==='rest') renderEmotions();
+  if(name==='goals') renderGoals();
+  if(name==='settings') updateEnergy();
+}
+document.querySelectorAll('#nav button').forEach(b=>{
+  b.onclick=()=>switchSection(b.dataset.s);
+});
+
+// Обработка ярлыка: ?section=cal
+function handleShortcut(){
+  const params=new URLSearchParams(location.search);
+  const sec=params.get('section');
+  if(sec) setTimeout(()=>switchSection(sec), 100);
+}
+handleShortcut();
+
+/* ============ НАСТРОЙКИ ============ */
+function pickTone(el){ el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on'); state.settings.tone=el.dataset.tone; }
+function toggleCycle(){ document.getElementById('cycleBox').style.display =
+    document.getElementById('sGender').value==='f' ? 'block' : 'none'; }
+function loadSettings(){
+  const s=state.settings;
+  document.getElementById('sName').value=s.name;
+  document.getElementById('sGender').value=s.gender;
+  document.getElementById('sCity').value=s.city;
+  document.getElementById('sProc').value=s.proc;
+  document.getElementById('sHealth').value=s.health;
+  document.getElementById('sNoShare').checked=s.noShare;
+  document.getElementById('sCycleStart').value=s.cycleStart;
+  document.getElementById('sCycleLen').value=s.cycleLen;
+  document.querySelectorAll('#sec-settings .chip[data-tone]').forEach(c=>{
+    c.classList.toggle('on', c.dataset.tone===s.tone);
+  });
+  toggleCycle();
+  if(s.partner) document.getElementById('partnerStatus').textContent='✅ Подключён: '+s.partner;
+  updateEnergy();
+}
+function saveSettings(){
+  const s=state.settings;
+  s.name=document.getElementById('sName').value.trim();
+  s.gender=document.getElementById('sGender').value;
+  s.proc=document.getElementById('sProc').value;
+  s.health=document.getElementById('sHealth').value.trim();
+  s.noShare=document.getElementById('sNoShare').checked;
+  s.cycleStart=document.getElementById('sCycleStart').value;
+  s.cycleLen=+document.getElementById('sCycleLen').value||28;
+  saveAll(); toast('✅ Сохранено'); renderCycleBadge();
+}
+async function setCity(){
+  const city=document.getElementById('sCity').value.trim();
+  if(!city) return;
+  document.getElementById('cityStatus').textContent='Ищу город…';
+  try{
+    const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=ru`);
+    const d=await r.json();
+    if(!d.results||!d.results.length){ document.getElementById('cityStatus').textContent='❌ Город не найден'; return; }
+    const g=d.results[0];
+    state.settings.city=g.name; state.settings.lat=g.latitude; state.settings.lon=g.longitude;
+    saveAll();
+    document.getElementById('cityStatus').textContent=`✅ ${g.name}, ${g.country||''} (${g.latitude.toFixed(2)}, ${g.longitude.toFixed(2)})`;
+    await loadWeather();
+  }catch(e){ document.getElementById('cityStatus').textContent='❌ Ошибка сети'; }
+}
+
+/* ============ ПАРТНЁР ============ */
+function copyInvite(){
+  const id='tp-'+Math.random().toString(36).slice(2,8);
+  const link=`https://tvoy-pomoshnik.app/invite/${id}`;
+  navigator.clipboard?.writeText(link).then(()=>toast('🔗 Ссылка скопирована')).catch(()=>toast('Ссылка: '+link));
+}
+function linkPartner(){
+  const v=document.getElementById('partnerLink').value.trim();
+  if(!v){ toast('Вставь ссылку'); return; }
+  state.settings.partner=v.includes('/')?v.split('/').pop():v;
+  saveAll();
+  document.getElementById('partnerStatus').textContent='✅ Подключён: '+state.settings.partner;
+  toast('👥 Партнёр подключён');
+}
+function unlinkPartner(){ state.settings.partner=null; saveAll();
+  document.getElementById('partnerStatus').textContent='Партнёр не подключён'; toast('Отвязано'); }
+function sendPartner(){
+  const txt=document.getElementById('msgToPartner').value.trim();
+  if(!txt){ toast('Напиши сообщение'); return; }
+  if(!state.settings.partner){ toast('Сначала подключи партнёра'); return; }
+  state.partnerMsgs.unshift({from:state.settings.name||'Я',text:txt,at:Date.now(),mine:true});
+  state.partnerMsgs=state.partnerMsgs.slice(0,20); saveAll();
+  document.getElementById('msgToPartner').value=''; toast('💌 Отправлено партнёру'); renderPartnerMsgs();
+}
+function renderPartnerMsgs(){
+  const box=document.getElementById('partnerMsg'); if(!box) return;
+  box.innerHTML=state.partnerMsgs.length?state.partnerMsgs.map(m=>
+    `<div class="partner-msg"><div class="from">${m.mine?'Вы':m.from}</div>${m.text}</div>`).join('')
+    :'<div class="empty">Пока нет сообщений</div>';
+}
+
+/* ============ СОН ============ */
+function saveSleep(){
+  const i=document.getElementById('sleepIn').value, o=document.getElementById('sleepOut').value;
+  if(!i||!o){ toast('Заполни время'); return; }
+  let h=(toMin(o)-toMin(i))/60; if(h<0) h+=24;
+  state.sleep.unshift({date:todayStr(),in:i,out:o,hours:+h.toFixed(1)});
+  state.sleep=state.sleep.slice(0,30); saveAll();
+  document.getElementById('sleepResult').textContent=`😴 ${h.toFixed(1)} ч`;
+  renderSleep(); updateEnergy(); toast('✅ Сон отмечен');
+}
+function toMin(t){ const [h,m]=t.split(':').map(Number); return h*60+m; }
+function saveTarget(){
+  state.targets={in:document.getElementById('targetIn').value, out:document.getElementById('targetOut').value};
+  saveAll(); toast('🎯 Цель сохранена'); renderSleep();
+}
+function renderSleep(){
+  const s=state.sleep;
+  const avg=s.length?(s.reduce((a,b)=>a+b.hours,0)/s.length).toFixed(1):'—';
+  document.getElementById('stAvg').textContent=avg;
+  document.getElementById('stLast').textContent=s.length?s[0].hours:'—';
+  document.getElementById('targetHint').textContent=
+    `Цель: ${state.targets.in}–${state.targets.out} (${((toMin(state.targets.out)-toMin(state.targets.in)+1440)%1440/60).toFixed(1)} ч)`;
+  document.getElementById('sleepList').innerHTML=s.length?s.slice(0,7).map(x=>
+    `<div class="list-item"><div>${x.date}<div class="meta">${x.in} → ${x.out}</div></div>
+     <b style="color:var(--accent2)">${x.hours} ч</b></div>`).join(''):'<div class="empty">Отметь первый сон</div>';
+}
+
+/* ============ ПИТАНИЕ ============ */
+const DAYS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+function initDefDays(){
+  document.getElementById('defDays').innerHTML=DAYS.map((d,i)=>
+    `<span class="chip${i<5?' on':''}" data-d="${i}" onclick="this.classList.toggle('on')">${d}</span>`).join('');
+}
+function addDeficit(){
+  const name=document.getElementById('defName').value.trim();
+  if(!name){ toast('Укажи дефицит'); return; }
+  const days=[...document.querySelectorAll('#defDays .chip.on')].map(c=>+c.dataset.d);
+  state.deficits.push({name,food:document.getElementById('defFood').value.trim(),
+    pill:document.getElementById('defPill').value.trim(),days});
+  saveAll();
+  document.getElementById('defName').value=''; document.getElementById('defFood').value='';
+  document.getElementById('defPill').value='';
+  renderDeficits(); toast('✅ Добавлено');
+}
+function renderDeficits(){
+  const box=document.getElementById('defList');
+  box.innerHTML=state.deficits.length?state.deficits.map((d,i)=>
+    `<div class="list-item"><div><b>${d.name}</b>
+      <div class="meta">🥗 ${d.food||'—'} • 💊 ${d.pill||'—'}</div>
+      <div class="meta">${d.days.map(x=>DAYS[x]).join(', ')||'каждый день'}</div></div>
+      <button class="del" onclick="delDeficit(${i})">✕</button></div>`).join('')
+    :'<div class="empty">Добавь первый дефицит</div>';
+}
+function delDeficit(i){ state.deficits.splice(i,1); saveAll(); renderDeficits(); }
+
+/* ============ ЭМОЦИИ ============ */
+const EMOS=[
+  {e:'😊',n:'радость',good:true},{e:'😌',n:'спокойствие',good:true},
+  {e:'😐',n:'нейтрально',good:true},{e:'😔',n:'грусть',good:false},
+  {e:'😰',n:'тревога',good:false},{e:'😡',n:'злость',good:false},
+  {e:'😴',n:'усталость',good:false},{e:'💪',n:'энергия',good:true}
+];
+let pickedEmo=null;
+function initEmoRow(){
+  document.getElementById('emoRow').innerHTML=EMOS.map((x,i)=>
+    `<span class="chip em" data-i="${i}" onclick="pickEmo(this)">${x.e}</span>`).join('');
+}
+function pickEmo(el){
+  document.querySelectorAll('#emoRow .chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on'); pickedEmo=+el.dataset.i;
+}
+function addEmotion(){
+  if(pickedEmo===null){ toast('Выбери эмоцию'); return; }
+  const em=EMOS[pickedEmo];
+  state.emotions.unshift({date:todayStr(),at:Date.now(),emo:em.e,name:em.n,good:em.good,
+    note:document.getElementById('emoNote').value.trim()});
+  state.emotions=state.emotions.slice(0,60); saveAll();
+  document.getElementById('emoNote').value='';
+  document.querySelectorAll('#emoRow .chip').forEach(c=>c.classList.remove('on'));
+  pickedEmo=null; renderEmotions(); updateEnergy(); toast('💬 Отмечено');
+}
+function renderEmotions(){
+  const e=state.emotions;
+  if(!e.length){ document.getElementById('emoStats').textContent='Пока нет данных.'; return; }
+  const good=e.filter(x=>x.good).length, bad=e.length-good;
+  const today=e.filter(x=>x.date===todayStr());
+  const counts={}; e.forEach(x=>counts[x.emo]=(counts[x.emo]||0)+1);
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`${k}×${v}`).join(' · ');
+  document.getElementById('emoStats').innerHTML=
+    `Всего: <b>${e.length}</b> · позитивных: <b>${good}</b> · негативных: <b>${bad}</b><br>
+     Сегодня: <b>${today.length}</b> отметок<br>Топ: ${top||'—'}`;
+}
+
+/* ============ КАЛЕНДАРЬ И ПОГОДА ============ */
+const WEATHER_CODES={0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',48:'🌫',51:'🌦',53:'🌦',55:'🌧',
+  61:'🌧',63:'🌧',65:'🌧',71:'🌨',73:'🌨',75:'❄️',80:'🌦',81:'🌧',82:'⛈',95:'⛈',96:'⛈',99:'⛈'};
+function wIcon(code){ return WEATHER_CODES[code]||'⛅'; }
+async function loadWeather(){
+  const {lat,lon}=state.settings;
+  try{
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`+
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min&current=temperature_2m,weather_code`+
+      `&timezone=auto&forecast_days=3`;
+    const r=await fetch(url); const d=await r.json();
+    state.weather=d;
+    const cur=d.current;
+    document.getElementById('wIcon').textContent=wIcon(cur.weather_code);
+    document.getElementById('wTemp').textContent=Math.round(cur.temperature_2m)+'°';
+    document.getElementById('wIconBig').textContent=wIcon(cur.weather_code);
+    document.getElementById('wTempBig').textContent=Math.round(cur.temperature_2m)+'°';
+    document.getElementById('wCityBig').textContent=state.settings.city;
+    const days=['Сегодня','Завтра','Послезавтра'];
+    document.getElementById('weatherDays').textContent=`(${state.settings.city})`;
+    document.getElementById('weatherBox').innerHTML=d.daily.time.map((t,i)=>
+      `<div class="list-item"><div><b>${days[i]||t}</b><div class="meta">${t}</div></div>
+       <div style="text-align:right">${wIcon(d.daily.weather_code[i])}
+       <b style="color:var(--accent2)">${Math.round(d.daily.temperature_2m_max[i])}°</b>
+       <span class="meta">/ ${Math.round(d.daily.temperature_2m_min[i])}°</span></div></div>`).join('');
+    renderCycleBadge(); renderCalendar();
+  }catch(e){
+    document.getElementById('weatherBox').textContent='❌ Не удалось загрузить погоду. Проверь интернет.';
+  }
+}
+function cycleInfo(dateStr){
+  const s=state.settings;
+  if(s.gender!=='f'||!s.cycleStart) return null;
+  const start=new Date(s.cycleStart+'T00:00:00');
+  const d=new Date(dateStr+'T00:00:00');
+  const diff=Math.floor((d-start)/86400000);
+  if(diff<0) return null;
+  const day=(diff % s.cycleLen)+1;
+  const phases=[
+    {max:5,name:'Менструация',emoji:'🩸'},
+    {max:13,name:'Фолликулярная',emoji:'🌱'},
+    {max:16,name:'Овуляция',emoji:'🌸'},
+    {max:s.cycleLen,name:'Лютеиновая',emoji:'🌙'}
+  ];
+  const ph=phases.find(p=>day<=p.max)||phases[3];
+  return {day,...ph};
+}
+function renderCycleBadge(){
+  const el=document.getElementById('cycleTop');
+  const c=cycleInfo(todayStr());
+  if(c){ el.style.display='inline-block'; el.textContent=`${c.emoji} ${c.name} (д.${c.day})`; }
+  else el.style.display='none';
+}
+function renderCalendar(){
+  const today=new Date(todayStr()+'T00:00:00');
+  const dow=(today.getDay()+6)%7;
+  const monday=new Date(today); monday.setDate(today.getDate()-dow);
+  const week=[...Array(7)].map((_,i)=>{ const d=new Date(monday); d.setDate(monday.getDate()+i); return d; });
+  const label=`${week[0].getDate()}.${week[0].getMonth()+1} — ${week[6].getDate()}.${week[6].getMonth()+1}`;
+  document.getElementById('calWeekLabel').textContent=label;
+  const dowShort=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  document.getElementById('calGrid').innerHTML=week.map(d=>{
+    const ds=todayStr(d);
+    const c=cycleInfo(ds);
+    const evs=state.events[ds]||[];
+    const trs=state.trainings.filter(t=>t.days && t.days.includes((d.getDay()+6)%7));
+    const evHtml=evs.slice(0,2).map(e=>`<div class="ev">${e.time||''} ${e.title}</div>`).join('');
+    return `<div class="day ${ds===todayStr()?'today':''} ${ds===state.selectedDate?'sel':''}"
+      onclick="selectDay('${ds}')">
+      <div class="dow">${dowShort[(d.getDay()+6)%7]}</div>
+      <div class="dnum">${d.getDate()}</div>
+      ${c?`<div class="ph">${c.emoji}</div>`:''}
+      ${evHtml}
+      ${trs.length?'<div class="tr">💪</div>':''}
+    </div>`;
+  }).join('');
+  document.getElementById('widgetCal').innerHTML=
+    ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<div class="wd">${x}</div>`).join('')+
+    week.map(d=>`<div class="wn">${d.getDate()}</div>`).join('');
+  renderPlanner();
+}
+function selectDay(ds){ state.selectedDate=ds; renderCalendar(); renderPlanner(); }
+function renderPlanner(){
+  const ds=state.selectedDate;
+  const label=new Date(ds+'T00:00:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('plannerDayLabel').textContent=label;
+  const evs=state.events[ds]||[];
+  const byHour={};
+  evs.forEach(e=>{ if(e.time){ const h=+e.time.split(':')[0]; byHour[h]=(byHour[h]||[]).concat(e);} });
+  document.getElementById('hourGrid').innerHTML=[...Array(24)].map((_,h)=>{
+    const list=byHour[h]||[];
+    return `<div class="hour ${list.length?'has':''}" onclick="quickEvent(${h})">
+      <div class="h">${String(h).padStart(2,'0')}:00</div>
+      <div class="t">${list.map(e=>e.title).join(' · ')}</div>
+    </div>`;
+  }).join('');
+  const allDay=evs.filter(e=>!e.time);
+  document.getElementById('dayEvents').innerHTML=
+    (allDay.length?allDay.map((e,i)=>
+      `<div class="list-item"><div>📌 ${e.title}</div>
+       <button class="del" onclick="delEvent('${ds}',${i})">✕</button></div>`).join(''):'')
+    +(evs.length?'':'<div class="empty">Событий на день нет</div>');
+}
+function quickEvent(h){
+  const title=prompt('Название события на '+String(h).padStart(2,'0')+':00');
+  if(!title) return;
+  if(!state.events[state.selectedDate]) state.events[state.selectedDate]=[];
+  state.events[state.selectedDate].push({time:String(h).padStart(2,'0')+':00',title});
+  saveAll(); renderCalendar(); toast('📅 Добавлено');
+}
+function addEvent(){
+  const t=document.getElementById('eventTitle').value.trim();
+  const time=document.getElementById('eventTime').value;
+  if(!t){ toast('Введи название'); return; }
+  if(!state.events[state.selectedDate]) state.events[state.selectedDate]=[];
+  state.events[state.selectedDate].push({time,title:t});
+  document.getElementById('eventTitle').value=''; document.getElementById('eventTime').value='';
+  saveAll(); renderCalendar(); toast('📅 Добавлено');
+}
+function delEvent(ds,i){
+  const evs=state.events[ds]; if(!evs) return;
+  const target=evs.filter(e=>!e.time)[i];
+  const realIdx=evs.indexOf(target);
+  if(realIdx>=0) evs.splice(realIdx,1);
+  saveAll(); renderCalendar();
+}
+
+/* ============ ЦЕЛИ ============ */
+function addGoal(){
+  const name=document.getElementById('goalName').value.trim();
+  if(!name){ toast('Введи название'); return; }
+  state.goals.push({name,from:document.getElementById('goalFrom').value,
+    to:document.getElementById('goalTo').value,done:false});
+  document.getElementById('goalName').value='';
+  saveAll(); renderGoals(); toast('🎯 Добавлено');
+}
+function renderGoals(){
+  const box=document.getElementById('goalList');
+  box.innerHTML=state.goals.length?state.goals.map((g,i)=>{
+    const today=todayStr();
+    const status=g.done?'✅':(g.to&&g.to<today?'⚠️ просрочено':
+      (g.from&&g.from<=today&&(!g.to||g.to>=today)?'🔥 в работе':'📋 предстоит'));
+    return `<div class="list-item">
+      <div><div class="${g.done?'done':''}"><b>${g.name}</b></div>
+        <div class="meta">${g.from||'—'} → ${g.to||'—'} · ${status}</div></div>
+      <div class="actions">
+        <button class="btn ghost small" onclick="toggleGoal(${i})">${g.done?'↩️':'✅'}</button>
+        <button class="del" onclick="delGoal(${i})">✕</button>
+      </div></div>`;
+  }).join(''):'<div class="empty">Задач пока нет</div>';
+}
+function toggleGoal(i){ state.goals[i].done=!state.goals[i].done; saveAll(); renderGoals(); updateEnergy(); }
+function delGoal(i){ state.goals.splice(i,1); saveAll(); renderGoals(); }
+
+/* ============ ТРЕНИРОВКИ ============ */
+const EX_IMAGES={
+  'румынская тяга':'https://images.unsplash.com/photo-1517344884509-a0c97ec11bcc?w=400',
+  'планка':'https://images.unsplash.com/photo-1566241142559-40e1dab266c6?w=400',
+  'кошка':'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400',
+  'приседания':'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400',
+  'отжимания':'https://images.unsplash.com/photo-1599058917765-a780eda07a3e?w=400'
+};
+function addTrain(){
+  const name=document.getElementById('trName').value.trim();
+  if(!name){ toast('Введи название'); return; }
+  const exercises=document.getElementById('trEx').value.split(',').map(s=>s.trim()).filter(Boolean);
+  state.trainings.push({name,time:document.getElementById('trTime').value,exercises,days:[0,1,2,3,4,5,6]});
+  document.getElementById('trName').value=''; document.getElementById('trTime').value='';
+  document.getElementById('trEx').value='';
+  saveAll(); renderTrainings(); toast('💪 Закреплено');
+}
+function renderTrainings(){
+  document.getElementById('trList').innerHTML=state.trainings.length?state.trainings.map((t,i)=>
+    `<div class="list-item"><div><b>${t.name}</b>
+      <div class="meta">${t.time?'⏰ '+t.time:'без времени'} · ${t.exercises.length} упр.</div></div>
+      <button class="del" onclick="delTrain(${i})">✕</button></div>`).join('')
+    :'<div class="empty">Нет тренировок</div>';
+  document.getElementById('trPreview').innerHTML=state.trainings.map(t=>{
+    const imgs=t.exercises.map(ex=>{
+      const key=ex.toLowerCase();
+      const url=EX_IMAGES[key]||'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=400';
+      return `<div style="margin-top:8px"><img class="img-ex" src="${url}" alt="${ex}" loading="lazy">
+        <div class="ex-tip">${ex}</div></div>`;
+    }).join('');
+    return imgs?`<div style="margin-top:12px"><b>${t.name}</b>${imgs}</div>`:'';
+  }).join('');
+}
+function delTrain(i){ state.trainings.splice(i,1); saveAll(); renderTrainings(); renderCalendar(); }
+
+/* ============ БОТ ============ */
+function botSay(section,text){
+  const box=document.getElementById('bot'+section);
+  const txt=document.getElementById('bot'+section+'Text');
+  if(!box||!txt) return;
+  box.classList.add('show'); txt.textContent=text;
+}
+function botGreeting(){
+  const s=state.settings;
+  const health=s.health?' Вижу, ты бережёшь здоровье — это важно.':'';
+  if(s.tone==='soft') return `${s.name||'друг'}, как ты? Без давления — просто сделай шаг. 🌸${health}`;
+  if(s.tone==='hard') return `${s.name||'друг'}, не стой на месте! Один шаг сейчас — и день твой. 🔥`;
+  return `${s.name||'друг'}, готов(а) к шагу? Спокойно, по плану.${health}`;
+}
+function checkBotNow(){
+  const s=state.settings;
+  const sleepOk=state.sleep.length>0;
+  const emoBad=state.emotions.slice(0,3).some(e=>!e.good);
+  const goalsLeft=state.goals.filter(g=>!g.done).length;
+  const proc=s.proc==='often'?' Без давления — ты справишься в своём темпе.':'';
+  if(sleepOk){
+    const last=state.sleep[0].hours;
+    if(last<7) botSay('Sleep',`${botGreeting()} Ночью было ${last} ч — попробуй лечь чуть раньше. 🌙`);
+    else botSay('Sleep',`${botGreeting()} ${last} ч сна — хорошая база! 💤`);
+  } else botSay('Sleep',`${botGreeting()} Отметь прошлую ночь — начнём с малого.`);
+  const t=state.deficits.length;
+  botSay('Food',t?`${botGreeting()} У тебя ${t} дефицит(ов) в плане. Не забудь про таблетки! 💊${proc}`
+    :`${botGreeting()} Добавь дефициты — бот напомнит вовремя.`);
+  if(emoBad) botSay('Rest',`${s.name||'друг'}, я рядом. Негативные эмоции — это нормально. Подыши, попей воды. 💙`);
+  else botSay('Rest',`${botGreeting()} Как эмоции? Отметь — даже если «нормально».`);
+  if(goalsLeft) botSay('Goals',`${botGreeting()} У тебя ${goalsLeft} незакрытых задач. Выбери одну — только одну. 🎯${proc}`);
+  else botSay('Goals',`${botGreeting()} Все задачи закрыты — ты молодец! Отдохни.`);
+}
+
+/* ============ ЭНЕРГИЯ ДНЯ ============ */
+function updateEnergy(){
+  let score=0, parts=0;
+  if(state.sleep.length){
+    const h=state.sleep[0].hours;
+    const tgt=(toMin(state.targets.out)-toMin(state.targets.in)+1440)%1440/60;
+    score+=Math.min(100,(h/tgt)*100); parts++;
+  }
+  if(state.emotions.length){
+    const good=state.emotions.filter(e=>e.good).length;
+    score+=(good/state.emotions.length)*100; parts++;
+  }
+  if(state.goals.length){
+    const done=state.goals.filter(g=>g.done).length;
+    score+=(done/state.goals.length)*100; parts++;
+  }
+  const pct=parts?Math.round(score/parts):0;
+  const bar=document.getElementById('energyBar'), p=document.getElementById('energyPct');
+  if(bar){ bar.style.width=pct+'%'; p.textContent=pct+'%'; }
+}
+
+/* ============ УВЕДОМЛЕНИЯ ============ */
+async function requestNotif(){
+  if(!('Notification' in window)){ toast('Уведомления не поддерживаются'); return; }
+  const p=await Notification.requestPermission();
+  if(p==='granted'){ toast('🔔 Уведомления включены'); scheduleReminders(); }
+  else toast('Уведомления отклонены');
+}
+function notify(title,body){
+  if('Notification' in window && Notification.permission==='granted')
+    new Notification(title,{body,icon:'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>'});
+}
+function scheduleReminders(){
+  setInterval(()=>{
+    const h=new Date().getHours();
+    const targetIn=toMin(state.targets.in);
+    const nowMin=h*60+new Date().getMinutes();
+    const diff=((targetIn-nowMin)+1440)%1440;
+    if(diff<=120 && diff>110) notify('🌙 Спокойное время','До сна 2 часа. Приглуши свет, отметь эмоции.');
+    state.trainings.forEach(t=>{
+      if(!t.time) return;
+      const td=toMin(t.time); const d=((td-nowMin)+1440)%1440;
+      if([60,30,10].some(x=>Math.abs(d-x)<=1)) notify('💪 Тренировка',`${t.name} через ${d} мин`);
+    });
+    checkBotNow(); updateEnergy();
+  },60*1000);
+}
+
+/* ============ ЭКСПОРТ ============ */
+function exportData(){
+  const data={settings:state.settings,sleep:state.sleep,targets:state.targets,
+    deficits:state.deficits,emotions:state.emotions,events:state.events,
+    goals:state.goals,trainings:state.trainings,exported:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='pomoshnik-export-'+todayStr()+'.json'; a.click();
+  toast('💾 Экспортировано');
+}
+
+/* ============ ИНИЦИАЛИЗАЦИЯ ============ */
+function init(){
+  loadSettings(); initDefDays(); initEmoRow();
+  renderSleep(); renderDeficits(); renderEmotions(); renderGoals();
+  renderTrainings(); renderPartnerMsgs(); renderCycleBadge();
+  loadWeather();
+  setTimeout(checkBotNow,1500);
+  updateEnergy();
+}
+init();
+setInterval(loadWeather,30*60*1000);
+</script>
+
+<!-- ============ MANIFEST + ЯРЛЫКИ ============ -->
+<script>
+const manifest = {
+  name: 'Твой помощник',
+  short_name: 'Помощник',
+  description: 'Сон, питание, эмоции, календарь, цели и тренировки — в одном приложении',
+  start_url: './index.html',
+  scope: './',
+  display: 'standalone',
+  orientation: 'portrait',
+  background_color: '#0f1115',
+  theme_color: '#0f1115',
+  lang: 'ru',
+  icons: [
+    { src: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%237c9cff%22/><text x=%2250%22 y=%2268%22 font-size=%2255%22 text-anchor=%22middle%22>🌿</text></svg>',
+      sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+  ],
+  // 👇 ЯРЛЫКИ: долгое нажатие на иконку → быстрый переход
+  shortcuts: [
+    {
+      name: 'Календарь и погода',
+      short_name: 'Календарь',
+      description: 'Открыть календарь недели и погоду',
+      url: './index.html?section=cal',
+      icons: [{ src: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%237c9cff%22/><text x=%2250%22 y=%2268%22 font-size=%2260%22 text-anchor=%22middle%22>📅</text></svg>', sizes: '96x96', type: 'image/svg+xml' }]
+    },
+    {
+      name: 'Планер на день',
+      short_name: 'Планер',
+      description: 'Открыть планер по часам',
+      url: './index.html?section=cal&view=planner',
+      icons: [{ src: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%237c9cff%22/><text x=%2250%22 y=%2268%22 font-size=%2260%22 text-anchor=%22middle%22>🕐</text></svg>', sizes: '96x96', type: 'image/svg+xml' }]
+    },
+    {
+      name: 'Сон',
+      short_name: 'Сон',
+      description: 'Отметить сон и посмотреть статистику',
+      url: './index.html?section=sleep',
+      icons: [{ src: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%237c9cff%22/><text x=%2250%22 y=%2268%22 font-size=%2260%22 text-anchor=%22middle%22>😴</text></svg>', sizes: '96x96', type: 'image/svg+xml' }]
+    },
+    {
+      name: 'Тренировки',
+      short_name: 'Тренировки',
+      description: 'ЛФК и тренировки на сегодня',
+      url: './index.html?section=train',
+      icons: [{ src: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%237c9cff%22/><text x=%2250%22 y=%2268%22 font-size=%2260%22 text-anchor=%22middle%22>💪</text></svg>', sizes: '96x96', type: 'image/svg+xml' }]
+    },
+    {
+      name: 'Цели',
+      short_name: 'Цели',
+      description: 'Задачи и цели с датами',
+      url: './index.html?section=goals',
+      icons: [{ src: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%237c9cff%22/><text x=%2250%22 y=%2268%22 font-size=%2260%22 text-anchor=%22middle%22>🎯</text></svg>', sizes: '96x96', type: 'image/svg+xml' }]
+    }
+  ]
+};
+const link=document.createElement('link');
+link.rel='manifest';
+link.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(manifest));
+document.head.appendChild(link);
+</script>
+</body>
+</html>
